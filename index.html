@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Two Truths</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.5s ease;
+        }
+        
+        .view { display: none; }
+        .view.active { display: block; }
+
+        /* Navigation */
+        .nav-btn {
+            transition: all 0.2s ease-in-out;
+        }
+        .nav-btn.active {
+            background-color: #3b82f6; /* bg-blue-600 */
+            color: white;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        /* OS Switch Styles */
+        .os-switch-track {
+            width: 320px;
+            height: 50px;
+            background-color: #e5e7eb;
+            border-radius: 9999px;
+            padding: 6px;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            position: relative;
+        }
+        .os-switch-thumb {
+            height: 38px;
+            width: 154px;
+            background-color: white;
+            border-radius: 9999px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            position: absolute;
+            top: 6px;
+            left: 6px;
+            transition: transform 0.3s ease-in-out;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+        }
+        .os-switch-labels {
+            width: 100%;
+            display: flex;
+            justify-content: space-around;
+            color: #4b5563;
+            font-weight: 500;
+        }
+        #os-switch-input:checked + .os-switch-track .os-switch-thumb {
+            transform: translateX(154px);
+        }
+
+        /* App container transition */
+        .app-container {
+            transition: background-color 0.5s ease, border-color 0.5s ease;
+        }
+
+        /* Mode-specific styles */
+        .os1-mode { background-color: #fef3c7; }
+        .os1-mode .app-container { background-color: #fffbeb; border-color: #fcd34d; }
+        .os1-mode .os-switch-thumb { color: #d97706; }
+        .os1-mode .submit-btn { background-color: #d97706; }
+        .os1-mode .nav-btn.active { background-color: #d97706; }
+
+        .os2-mode { background-color: #dbeafe; }
+        .os2-mode .app-container { background-color: #eff6ff; border-color: #60a5fa; }
+        .os2-mode .os-switch-thumb { color: #2563eb; }
+        .os2-mode .submit-btn { background-color: #2563eb; }
+        .os2-mode .nav-btn.active { background-color: #2563eb; }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 1000; opacity: 0; visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s;
+        }
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+        .modal-content {
+            background: white; padding: 2rem; border-radius: 0.75rem;
+            max-width: 600px; width: 90%; transform: scale(0.95);
+            transition: transform 0.3s;
+        }
+        .modal-overlay.active .modal-content { transform: scale(1); }
+        .scrollable-content { max-height: 60vh; overflow-y: auto; }
+
+        /* Accordion styles */
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-in-out, padding 0.3s ease-in-out;
+        }
+        .test-yourself-content {
+             display: none;
+             transition: opacity 0.3s ease-in-out;
+        }
+        
+        /* Loader */
+        .loader {
+            border: 4px solid #f3f3f3; border-top: 4px solid #3498db;
+            border-radius: 50%; width: 30px; height: 30px;
+            animation: spin 1s linear infinite; margin: 20px auto;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    </style>
+</head>
+<body id="body-container" class="os1-mode">
+
+    <div id="app" class="max-w-4xl mx-auto my-8 p-4 sm:p-8">
+        
+        <header class="text-center mb-6">
+            <h1 class="text-5xl font-bold text-gray-900">Two Truths</h1>
+            <p class="text-xl text-gray-600 mt-2">A toolkit for dual-mode thinking.</p>
+        </header>
+
+        <nav class="flex flex-col sm:flex-row justify-center mb-8 bg-gray-200 p-2 rounded-lg">
+            <button class="nav-btn flex-1 py-2 px-4 rounded-md font-semibold" data-view="academy-view">The Academy</button>
+            <button class="nav-btn flex-1 py-2 px-4 rounded-md font-semibold" data-view="dilemma-view">Daily Dilemma</button>
+            <button class="nav-btn flex-1 py-2 px-4 rounded-md font-semibold" data-view="simulator-view">Simulator</button>
+            <button class="nav-btn flex-1 py-2 px-4 rounded-md font-semibold" data-view="journal-view">My Journal</button>
+        </nav>
+        
+        <button id="help-btn" class="fixed bottom-4 right-4 bg-gray-600 text-white w-12 h-12 rounded-full shadow-lg flex items-center justify-center text-2xl font-bold z-50 hover:bg-gray-700 transition-colors">?</button>
+
+
+        <main>
+            <!-- View 1: The Academy -->
+            <div id="academy-view" class="view">
+                 <div class="app-container bg-white p-6 sm:p-8 rounded-2xl shadow-xl border-2 border-gray-300">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2 text-center">The Academy</h2>
+                    <p class="text-lg text-gray-600 mb-8 text-center">Learn the core concepts behind the Two Truths framework.</p>
+                    <div id="academy-accordion" class="space-y-3"></div>
+                 </div>
+            </div>
+
+            <!-- View 2: Daily Dilemma -->
+            <div id="dilemma-view" class="view">
+                <div class="flex justify-center mb-10">
+                    <input type="checkbox" id="os-switch-input" class="hidden">
+                    <label for="os-switch-input" class="os-switch-track">
+                        <div class="os-switch-labels"><span>OS 1: Truth</span><span>OS 2: Coordination</span></div>
+                        <div id="os-switch-thumb" class="os-switch-thumb"><span>Truth</span></div>
+                    </label>
+                </div>
+                <div class="app-container bg-white p-6 sm:p-8 rounded-2xl shadow-xl border-2">
+                    <div id="dilemma-container" class="mb-8">
+                        <h2 class="text-2xl font-semibold text-gray-800">Dilemma of the Day</h2>
+                        <div id="dilemma-content" class="mt-3 text-lg text-gray-700 p-6 bg-gray-50 rounded-lg border">
+                            <p>A new city ordinance proposes building a homeless shelter in a residential neighborhood. Homeowners are concerned about property values and safety, while advocates for the homeless argue it's a moral necessity to provide care. The city council meeting is tonight.</p>
+                        </div>
+                    </div>
+                    <div id="os1-content" class="content-area active">
+                        <h3 class="text-xl font-semibold text-amber-800">OS 1: Truth-Commitment</h3>
+                        <p class="mt-2 text-gray-600">Based on your core beliefs, what is the 'right' way to think about this?</p>
+                        <textarea id="os1-textarea" class="w-full mt-4 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-400" rows="6" placeholder="From my perspective..."></textarea>
+                    </div>
+                    <div id="os2-content" class="content-area">
+                        <h3 class="text-xl font-semibold text-blue-800">OS 2: Capability-Coordination</h3>
+                        <p class="mt-2 text-gray-600">What practical capabilities can you coordinate on to achieve a functional outcome?</p>
+                        <textarea id="os2-textarea" class="w-full mt-4 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-400" rows="6" placeholder="We can agree on capabilities like..."></textarea>
+                    </div>
+                    <div class="mt-8 text-center">
+                        <button id="save-entry-btn" class="submit-btn text-white font-bold py-3 px-8 rounded-lg shadow-lg hover:opacity-90 transition-all transform hover:scale-105">Save Entry</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- View 3: Simulator -->
+            <div id="simulator-view" class="view">
+                <div id="simulator-selection" class="app-container bg-white p-6 sm:p-8 rounded-2xl shadow-xl border-2 border-gray-300">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-6 text-center">Practice Simulator</h2>
+                    <div id="scenario-categories" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
+                    
+                    <div class="mt-8 border-t-2 pt-6">
+                        <h3 class="text-xl font-semibold text-gray-700 text-center">AI Coach Settings</h3>
+                        <p class="text-center text-gray-600 mt-2">The AI Coach is optional. Get your free key from <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-blue-600 underline hover:text-blue-800">Google AI Studio</a>.</p>
+                        <div class="max-w-md mx-auto mt-4">
+                            <label for="api-key-input" class="block text-sm font-medium text-gray-700">Your Google AI API Key</label>
+                            <div class="mt-1 flex rounded-md shadow-sm">
+                                <input type="password" id="api-key-input" class="flex-1 block w-full rounded-none rounded-l-md border-gray-300 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm p-2" placeholder="Enter your API key">
+                                <button id="save-api-key-btn" class="inline-flex items-center px-4 py-2 border border-l-0 border-gray-300 rounded-r-md bg-gray-50 text-gray-700 text-sm font-medium hover:bg-gray-100">Save</button>
+                            </div>
+                            <p id="api-key-status" class="text-center text-sm text-green-600 mt-2 h-4"></p>
+                        </div>
+                    </div>
+                </div>
+                <div id="simulator-workspace" class="hidden">
+                    <!-- Workspace will be dynamically generated -->
+                </div>
+            </div>
+
+            <!-- View 4: My Journal -->
+            <div id="journal-view" class="view">
+                <div class="app-container bg-white p-6 sm:p-8 rounded-2xl shadow-xl border-2 border-gray-300">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-6 text-center">My Journal</h2>
+                    <div id="journal-entries-container" class="space-y-6"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Start Here Modal -->
+    <div id="start-here-modal" class="modal-overlay">
+        <div class="modal-content shadow-2xl">
+            <h2 class="text-2xl font-bold text-gray-900 mb-2 text-center">Welcome to Two Truths!</h2>
+            <div class="scrollable-content text-gray-700 p-4 bg-gray-50 rounded-lg border">
+                <p class="mb-4">This app is a training tool to develop a crucial 21st-century skill: the ability to hold your deepest truths while working together with people who hold different ones.</p>
+                
+                <h3 class="text-lg font-semibold mt-4 mb-2 text-gray-800">How It Works</h3>
+                <ul class="list-disc list-inside my-2 space-y-1">
+                    <li><strong>OS 1 (Truth-Commitment):</strong> Reflect on a dilemma from the perspective of your core values. What is fundamentally 'right'?</li>
+                    <li><strong>OS 2 (Capability-Coordination):</strong> Identify functional capabilities to make progress with others, *without* requiring them to adopt your core beliefs.</li>
+                </ul>
+
+                <h3 class="text-lg font-semibold mt-4 mb-2 text-gray-800">About the AI Coach & Your Privacy</h3>
+                <p class="mb-2">The <strong>Simulator</strong> module includes an optional <strong>AI Coach</strong> to provide feedback. To use this feature, you must provide your own Google AI API key. You can get a free key from <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-blue-600 underline hover:text-blue-800">Google AI Studio</a>. Once you have your key, go to the <strong>Simulator</strong> tab and enter it in the <strong>AI Coach Settings</strong> section.</p>
+                <p><strong>Your privacy is our priority:</strong></p>
+                <ul class="list-disc list-inside my-2 space-y-1">
+                    <li>All your journal entries are saved **only in your browser's local storage**. They are never sent to any server.</li>
+                    <li>When you request AI feedback, the anonymous text of that *single* scenario analysis is sent to Google's API for processing. This data is not stored by this app or linked to you in any way.</li>
+                </ul>
+                <p class="mt-6 font-semibold">The goal is not to abandon your truths, but to become skilled at switching operating systems to solve shared problems.</p>
+            </div>
+            <div class="text-center mt-6">
+                <button id="close-start-here-btn" class="modal-close-btn bg-blue-600 text-white font-semibold py-2 px-8 rounded-lg shadow-md hover:bg-blue-700 transition-colors">I Understand</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- ELEMENTS ---
+            const views = document.querySelectorAll('.view');
+            const navButtons = document.querySelectorAll('.nav-btn');
+            const startHereModal = document.getElementById('start-here-modal');
+            const closeStartHereBtn = document.getElementById('close-start-here-btn');
+            const helpBtn = document.getElementById('help-btn');
+            
+            // --- DATA ---
+            const academyLessons = [
+                { 
+                    title: "Lesson 1: The Dream of Ultimate Truth", 
+                    content: `For over 2,500 years, humans have sought a fundamental Truth to explain everything (OS 1). It provides a secure foundation, guidance, and deep meaning. Communities built on a shared truth achieve remarkable coordination because everyone is 'running the same operating system.'`,
+                    test: {
+                        scenario: `A software team is debating using a new, cutting-edge programming language versus their established one. The debate is heated, with both sides arguing their choice is "the right way" to build software.`,
+                        question: `Which 'Operating System' is this team primarily using? What are the benefits and drawbacks of this approach in this context?`,
+                        analysis: `<strong>Analysis:</strong> The team is in OS 1 (Truth-Commitment). Each side has a 'truth' about the 'right way' to code. <br><strong>Benefit:</strong> Strong internal coherence and passion within each subgroup. <br><strong>Drawback:</strong> Conflict and paralysis when their truths collide. This highlights how powerful internal coordination can become an obstacle to broader group coordination.`
+                    }
+                },
+                { 
+                    title: "Lesson 2: The Waiting Problem", 
+                    content: `The modern world has 8 billion people running different 'operating systems.' Urgent, global challenges require cooperation across these different truth-systems. Waiting for everyone to agree on One Truth is a failure-prone strategy.`,
+                    test: {
+                        scenario: `Two neighboring countries are arguing over rights to a shared river. One country's government bases its claim on a historical treaty (their 'truth'). The other bases its claim on current population needs (their 'truth'). Negotiations have been stalled for years while water levels drop.`,
+                        question: `How does this scenario illustrate "The Waiting Problem"?`,
+                        analysis: `<strong>Analysis:</strong> This is a classic "Waiting Problem." Both countries are waiting for the other to accept their fundamental truth as the basis for a solution. While they wait for this impossible consensus, the urgent, practical problem (dwindling water) gets worse, potentially leading to a crisis that harms everyone.`
+                    }
+                },
+                { 
+                    title: "Lesson 3: The Two Operating Systems", 
+                    content: `The solution is to run two operating systems simultaneously. <br><strong>OS 1 (Truth-Commitment):</strong> For deep meaning and community. <br><strong>OS 2 (Capability-Coordination):</strong> For practical cooperation across different belief systems, without requiring anyone to change their core truths.`,
+                     test: {
+                        scenario: `An activist who believes passionately that capitalism is exploitative (OS 1 Truth) needs to work with a pro-market lobbying group to pass a specific environmental regulation bill.`,
+                        question: `How could the activist use OS 2 to find common ground with the lobbying group?`,
+                        analysis: `<strong>Analysis:</strong> The activist would switch to OS 2. Instead of arguing about the morality of capitalism, they would focus on shared capabilities. They could say, "Regardless of our economic philosophies, can we agree on the shared capability of 'risk assessment' for environmental damage, and the capability of 'long-term financial planning' to account for that risk?" This reframes the problem around functional goals, not conflicting truths.`
+                    }
+                },
+                { 
+                    title: "Lesson 4: Real-World Case Studies", 
+                    content: `<strong>Climate Action:</strong> A religious community's OS 1 truth ('sacred stewardship') motivates them. In OS 2, their 'stewardship capabilities' can coordinate with the 'scientific assessment capabilities' of a secular group. <br><br><strong>AI Governance:</strong> A scientific community's OS 1 truth is 'empirical method.' In OS 2, their 'technical assessment capabilities' can coordinate with the 'ethical analysis capabilities' of philosophers.`,
+                    test: {
+                        scenario: `A city wants to improve public health. A faith-based group, motivated by their OS 1 truth of "caring for the sick," runs a very effective food bank. A secular city planning department, motivated by their OS 1 truth of "data-driven policy," has excellent logistical capabilities.`,
+                        question: `How can these two groups use OS 2 to coordinate, even if the city planners don't share the faith group's religious motivations?`,
+                        analysis: `<strong>Analysis:</strong> This is a perfect case for OS 2 coordination. The faith group contributes its 'community outreach and care-delivery' capability. The city contributes its 'logistical analysis and supply-chain management' capability. They don't need to agree on *why* they want to help people; they only need to coordinate their complementary *capabilities* to achieve the shared functional goal of feeding more people effectively.`
+                    }
+                }
+            ];
+            const simulatorScenarios = {
+                Personal: [
+                    { id: 'p1', title: 'Family Holiday Conflict', text: 'Your family has a major disagreement about where to spend the holidays. One side values tradition and wants to stay home, while the other side values new experiences and wants to travel. The discussion is becoming heated.' },
+                ],
+                Professional: [
+                    { id: 'w1', title: 'Disagreement on Project Strategy', text: 'Your team is divided on the strategy for a major project. Half the team wants to use a proven, reliable method (low risk, moderate reward), while the other half wants to try an innovative, experimental approach (high risk, high reward).' },
+                ],
+                Global: [
+                    { id: 'g1', title: 'Global Misinformation Policy', text: 'An international committee is trying to create a policy to combat online misinformation. Members from different countries have fundamentally different ideas about what constitutes "harmful speech" versus "free expression."' },
+                ]
+            };
+            
+            // --- NAVIGATION ---
+            function switchView(viewId) {
+                views.forEach(view => view.classList.remove('active'));
+                document.getElementById(viewId)?.classList.add('active');
+                navButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.view === viewId));
+            }
+            navButtons.forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view)));
+
+            // --- OS SWITCH LOGIC ---
+            function setupOSSwitch(switchEl, os1El, os2El) {
+                 const thumb = switchEl.querySelector('.os-switch-thumb span');
+                 const checkbox = switchEl.querySelector('input[type="checkbox"]');
+                 checkbox.addEventListener('change', () => {
+                     const isOS2 = checkbox.checked;
+                     thumb.textContent = isOS2 ? 'Coordination' : 'Truth';
+                     os1El.classList.toggle('active', !isOS2);
+                     os2El.classList.toggle('active', isOS2);
+                 });
+            }
+
+            // --- ACADEMY LOGIC ---
+            function buildAcademy() {
+                const academyAccordion = document.getElementById('academy-accordion');
+                academyLessons.forEach((lesson) => {
+                    const item = document.createElement('div');
+                    item.className = 'border border-gray-200 rounded-lg';
+                    item.innerHTML = `
+                        <button class="accordion-toggle w-full flex items-center justify-between p-4 text-left">
+                            <span class="text-lg font-semibold flex-1">${lesson.title}</span>
+                            <svg class="w-6 h-6 transform transition-transform" fill="none" stroke="currentColor" viewBox="0_0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </button>
+                        <div class="accordion-content p-4">
+                            <p class="text-gray-700 space-y-2">${lesson.content}</p>
+                            <div class="mt-4 border-t pt-4">
+                                <button class="test-yourself-btn font-semibold text-indigo-600 hover:text-indigo-800">Test Your Understanding &rarr;</button>
+                                <div class="test-yourself-content mt-4 p-4 bg-indigo-50 rounded-lg border border-indigo-200">
+                                    <p class="font-semibold">Scenario:</p>
+                                    <p class="italic text-gray-800">${lesson.test.scenario}</p>
+                                    <p class="font-semibold mt-3">Question:</p>
+                                    <p class="italic text-gray-800">${lesson.test.question}</p>
+                                    <button class="show-analysis-btn mt-3 text-sm font-semibold text-gray-600 hover:text-black bg-white border px-3 py-1 rounded-md">Show Analysis</button>
+                                    <div class="analysis-content hidden mt-3 pt-3 border-t border-indigo-200">
+                                        <p>${lesson.test.analysis}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>`;
+                    academyAccordion.appendChild(item);
+                });
+
+                document.querySelectorAll('#academy-accordion .accordion-toggle').forEach(button => {
+                    button.addEventListener('click', () => {
+                        const content = button.nextElementSibling; 
+                        const icon = button.querySelector('svg');
+                        if (content.style.maxHeight) {
+                            content.style.maxHeight = null; 
+                            icon.classList.remove('rotate-180');
+                        } else {
+                            content.style.maxHeight = content.scrollHeight + "px"; 
+                            icon.classList.add('rotate-180');
+                        }
+                    });
+                });
+
+                document.querySelectorAll('.test-yourself-btn').forEach(btn => {
+                    btn.addEventListener('click', e => {
+                        const testContent = e.target.nextElementSibling;
+                        const accordionContent = e.target.closest('.accordion-content');
+                        
+                        testContent.style.display = 'block';
+                        e.target.style.display = 'none';
+
+                        // Recalculate parent height to reveal the new content
+                        if (accordionContent.style.maxHeight) {
+                            accordionContent.style.maxHeight = accordionContent.scrollHeight + "px";
+                        }
+                    });
+                });
+
+                document.querySelectorAll('.show-analysis-btn').forEach(btn => {
+                    btn.addEventListener('click', e => {
+                        const analysisContent = e.target.nextElementSibling;
+                        const accordionContent = e.target.closest('.accordion-content');
+
+                        analysisContent.classList.remove('hidden');
+                        e.target.style.display = 'none';
+                        
+                        // Recalculate parent height to reveal the new content
+                        if (accordionContent.style.maxHeight) {
+                            accordionContent.style.maxHeight = accordionContent.scrollHeight + "px";
+                        }
+                    });
+                });
+            }
+
+            // --- SIMULATOR & API KEY LOGIC ---
+            const simSelection = document.getElementById('simulator-selection');
+            const simWorkspace = document.getElementById('simulator-workspace');
+            const scenarioCategories = document.getElementById('scenario-categories');
+            const apiKeyInput = document.getElementById('api-key-input');
+            const saveApiKeyBtn = document.getElementById('save-api-key-btn');
+            const apiKeyStatus = document.getElementById('api-key-status');
+
+            function loadApiKey() {
+                const savedKey = localStorage.getItem('googleAiApiKey');
+                if (savedKey) {
+                    apiKeyInput.value = savedKey;
+                    apiKeyStatus.textContent = 'API Key loaded from memory.';
+                }
+            }
+            saveApiKeyBtn.addEventListener('click', () => {
+                const key = apiKeyInput.value.trim();
+                if (key) {
+                    localStorage.setItem('googleAiApiKey', key);
+                    apiKeyStatus.textContent = 'API Key saved successfully!';
+                    setTimeout(() => apiKeyStatus.textContent = '', 3000);
+                }
+            });
+
+            function buildSimulatorSelection() {
+                scenarioCategories.innerHTML = '';
+                Object.keys(simulatorScenarios).forEach(category => {
+                    const catEl = document.createElement('div');
+                    catEl.className = 'p-4 border rounded-lg bg-gray-50';
+                    let scenariosHTML = simulatorScenarios[category].map(scen => `<li class="mt-2"><button class="text-blue-600 hover:underline" data-scenario-id="${scen.id}" data-category="${category}">${scen.title}</button></li>`).join('');
+                    catEl.innerHTML = `<h3 class="text-xl font-bold text-gray-700">${category}</h3><ul class="list-disc list-inside mt-2">${scenariosHTML}</ul>`;
+                    scenarioCategories.appendChild(catEl);
+                });
+            }
+
+            scenarioCategories.addEventListener('click', (e) => {
+                if (e.target.tagName === 'BUTTON') {
+                    const { scenarioId, category } = e.target.dataset;
+                    const scenario = simulatorScenarios[category].find(s => s.id === scenarioId);
+                    launchSimulatorWorkspace(scenario);
+                }
+            });
+
+            function launchSimulatorWorkspace(scenario) {
+                simSelection.classList.add('hidden');
+                simWorkspace.classList.remove('hidden');
+                simWorkspace.innerHTML = `
+                    <button id="back-to-scenarios" class="mb-4 text-blue-600 hover:underline">&larr; Back to Scenarios</button>
+                    <div class="flex justify-center mb-10">
+                        <label class="os-switch-track">
+                             <input type="checkbox" class="hidden">
+                             <div class="os-switch-labels"><span>OS 1: Truth</span><span>OS 2: Coordination</span></div>
+                             <div class="os-switch-thumb"><span>Truth</span></div>
+                        </label>
+                    </div>
+                    <div class="app-container bg-white p-6 sm:p-8 rounded-2xl shadow-xl border-2">
+                        <div class="mb-8">
+                            <h2 class="text-2xl font-semibold text-gray-800">${scenario.title}</h2>
+                            <p class="mt-3 text-lg text-gray-700">${scenario.text}</p>
+                        </div>
+                        <div class="sim-os1-content content-area active">
+                            <h3 class="text-xl font-semibold text-amber-800">OS 1: Truth-Commitment</h3>
+                            <textarea class="sim-os1-textarea w-full mt-4 p-3 border rounded-lg" rows="6" placeholder="From my perspective..."></textarea>
+                        </div>
+                        <div class="sim-os2-content content-area">
+                            <h3 class="text-xl font-semibold text-blue-800">OS 2: Capability-Coordination</h3>
+                            <textarea class="sim-os2-textarea w-full mt-4 p-3 border rounded-lg" rows="6" placeholder="We can agree on capabilities like..."></textarea>
+                        </div>
+                        <div class="mt-8 text-center">
+                            <button class="get-feedback-btn submit-btn text-white font-bold py-3 px-8 rounded-lg shadow-lg">Get AI Feedback</button>
+                        </div>
+                        <div class="ai-feedback-container mt-8 p-6 bg-gray-100 rounded-lg hidden"></div>
+                    </div>
+                `;
+                document.getElementById('back-to-scenarios').addEventListener('click', () => {
+                    simWorkspace.classList.add('hidden');
+                    simSelection.classList.remove('hidden');
+                });
+
+                const simSwitch = simWorkspace.querySelector('.os-switch-track');
+                const simOs1 = simWorkspace.querySelector('.sim-os1-content');
+                const simOs2 = simWorkspace.querySelector('.sim-os2-content');
+                setupOSSwitch(simSwitch, simOs1, simOs2);
+
+                simWorkspace.querySelector('.get-feedback-btn').addEventListener('click', async () => {
+                    const os1Text = simWorkspace.querySelector('.sim-os1-textarea').value;
+                    const os2Text = simWorkspace.querySelector('.sim-os2-textarea').value;
+                    const feedbackContainer = simWorkspace.querySelector('.ai-feedback-container');
+                    const apiKey = localStorage.getItem('googleAiApiKey');
+
+                    if (!apiKey) {
+                        feedbackContainer.innerHTML = '<p class="text-red-600 text-center">Please save your Google AI API key in the Simulator settings before getting feedback.</p>';
+                        feedbackContainer.classList.remove('hidden');
+                        return;
+                    }
+
+                    if (!os1Text || !os2Text) {
+                        alert('Please fill out both reflections for AI feedback.');
+                        return;
+                    }
+                    
+                    feedbackContainer.innerHTML = '<div class="loader"></div><p class="text-center text-gray-600">Coach is thinking...</p>';
+                    feedbackContainer.classList.remove('hidden');
+
+                    const userPrompt = `Scenario: "${scenario.text}"\n\nOS 1 Response: "${os1Text}"\n\nOS 2 Response: "${os2Text}"`;
+                    const systemPrompt = `You are an AI Coach for the 'Two Truths' framework. Your goal is to help users master switching between "Truth-Commitment (OS 1)" and "Capability-Coordination (OS 2)". Evaluate the user's response based ONLY on the following criteria, providing actionable, constructive feedback in markdown format. Be encouraging.
+1.  **OS 1 Clarity:** Did the user clearly articulate their personal truth/belief/principle without trying to solve the problem for everyone?
+2.  **OS 2 Effectiveness:** Did they successfully identify practical, non-ideological capabilities for coordination (e.g., 'risk assessment', 'shared communication protocols', 'resource management')? Or did they just re-state their OS 1 position in different words?
+3.  **The Bridge:** How effectively did they create a bridge from their personal truth to a practical, cooperative action? Suggest one way they could improve this bridge.`;
+
+                    try {
+                        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                        const payload = {
+                            contents: [{ parts: [{ text: userPrompt }] }],
+                            systemInstruction: { parts: [{ text: systemPrompt }] },
+                        };
+                        const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                        if (!response.ok) throw new Error(`API Error: ${response.statusText}`);
+                        const result = await response.json();
+                        const feedbackText = result.candidates[0].content.parts[0].text;
+                        feedbackContainer.innerHTML = `<h4 class="text-lg font-bold text-gray-800 mb-2">AI Coach Feedback:</h4><div class="prose">${feedbackText.replace(/\n/g, '<br>')}</div>`;
+                    } catch (error) {
+                        console.error('Error fetching AI feedback:', error);
+                        feedbackContainer.innerHTML = '<p class="text-red-600 text-center">Sorry, the AI Coach is unavailable right now. This may be due to an invalid API key or network issue. Please check your key and try again.</p>';
+                    }
+                });
+            }
+
+            // --- DAILY DILEMMA & JOURNAL ---
+            const dilemmaLogic = (() => {
+                const saveEntryBtn = document.getElementById('save-entry-btn');
+                const os1Textarea = document.getElementById('os1-textarea');
+                const os2Textarea = document.getElementById('os2-textarea');
+                const dilemmaContent = document.getElementById('dilemma-content');
+                const journalContainer = document.getElementById('journal-entries-container');
+
+                function getJournalEntries() { return JSON.parse(localStorage.getItem('twoTruthsJournal') || '[]'); }
+                function saveJournalEntries(entries) { localStorage.setItem('twoTruthsJournal', JSON.stringify(entries)); }
+
+                function renderJournal() {
+                    const entries = getJournalEntries();
+                    journalContainer.innerHTML = (entries.length === 0) ? `<p class="text-center text-gray-500">Your saved journal entries will appear here.</p>` : '';
+                    entries.forEach((entry, index) => {
+                        const entryEl = document.createElement('div');
+                        entryEl.className = 'p-6 bg-gray-50 rounded-xl border border-gray-200';
+                        entryEl.innerHTML = `
+                            <p class="text-sm text-gray-500 mb-2">${new Date(entry.date).toLocaleString()}</p>
+                            <div class="mb-4"><h4 class="font-semibold text-gray-700">The Dilemma:</h4><p class="italic text-gray-600">${entry.dilemma}</p></div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="p-4 bg-amber-50 rounded-lg border border-amber-200"><h5 class="font-bold text-amber-800">OS 1: Truth-Commitment</h5><p class="mt-1 whitespace-pre-wrap">${entry.os1}</p></div>
+                                <div class="p-4 bg-blue-50 rounded-lg border border-blue-200"><h5 class="font-bold text-blue-800">OS 2: Capability-Coordination</h5><p class="mt-1 whitespace-pre-wrap">${entry.os2}</p></div>
+                            </div>
+                            <div class="text-right mt-4"><button class="delete-btn text-sm text-red-600 hover:text-red-800" data-index="${index}">Delete</button></div>`;
+                        journalContainer.appendChild(entryEl);
+                    });
+                    journalContainer.querySelectorAll('.delete-btn').forEach(btn => {
+                        btn.addEventListener('click', (e) => {
+                            const indexToDelete = parseInt(e.target.dataset.index);
+                            let currentEntries = getJournalEntries();
+                            currentEntries.splice(indexToDelete, 1);
+                            saveJournalEntries(currentEntries);
+                            renderJournal();
+                        });
+                    });
+                }
+
+                saveEntryBtn.addEventListener('click', () => {
+                    const os1Text = os1Textarea.value.trim(); const os2Text = os2Textarea.value.trim();
+                    if (!os1Text || !os2Text) { alert('Please fill out both reflections before saving.'); return; }
+                    const newEntry = { dilemma: dilemmaContent.querySelector('p').innerText, os1: os1Text, os2: os2Text, date: new Date().toISOString() };
+                    const entries = getJournalEntries();
+                    entries.unshift(newEntry);
+                    saveJournalEntries(entries);
+                    os1Textarea.value = ''; os2Textarea.value = '';
+                    renderJournal(); switchView('journal-view');
+                });
+                return { render: renderJournal };
+            })();
+            
+            // --- INITIALIZATION ---
+            function initializeApp() {
+                buildAcademy();
+                buildSimulatorSelection();
+                dilemmaLogic.render();
+                loadApiKey();
+                
+                const os1Content = document.getElementById('os1-content');
+                const os2Content = document.getElementById('os2-content');
+                const bodyContainer = document.getElementById('body-container');
+                const osSwitchInput = document.getElementById('os-switch-input');
+                osSwitchInput.addEventListener('change', () => {
+                    const isOS2 = osSwitchInput.checked;
+                    bodyContainer.classList.toggle('os1-mode', !isOS2);
+                    bodyContainer.classList.toggle('os2-mode', isOS2);
+                });
+                setupOSSwitch(document.getElementById('os-switch-input').parentElement, os1Content, os2Content);
+
+                switchView('academy-view');
+
+                const hasVisited = localStorage.getItem('twoTruthsHasVisited');
+                if (!hasVisited) {
+                    startHereModal.classList.add('active');
+                    localStorage.setItem('twoTruthsHasVisited', 'true');
+                }
+            }
+            
+            helpBtn.addEventListener('click', () => startHereModal.classList.add('active'));
+            closeStartHereBtn.addEventListener('click', () => startHereModal.classList.remove('active'));
+            startHereModal.addEventListener('click', (e) => { if (e.target === startHereModal) startHereModal.classList.remove('active'); });
+
+            initializeApp();
+        });
+    </script>
+</body>
+</html>
+
